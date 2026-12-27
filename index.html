@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bảng theo dõi Reel</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <div class="brand">REEL TRACKER <span>// BẢNG THEO DÕI REEL</span></div>
+    <div class="sub">Bảng theo dõi Reel · ý tưởng → đăng bài → thống kê</div>
+  </div>
+  <div class="actions">
+    <input id="search" type="search" placeholder="Tìm clip, chủ đề, hashtag…">
+    <select id="topicFilter"><option value="">Mọi chủ đề</option></select>
+    <button id="exportCsv" class="btn ghost">Xuất CSV</button>
+    <button id="exportJson" class="btn ghost">Backup JSON</button>
+    <button id="importJson" class="btn ghost">Nhập JSON</button>
+    <input id="importFile" type="file" accept="application/json,.json" hidden>
+    <button id="addBtn" class="btn primary">+ Thêm Reel</button>
+  </div>
+</header>
+
+<section class="stats" id="stats"></section>
+<section class="chartwrap"><h2>Lượt coi theo clip</h2><div id="chart" class="chart"></div></section>
+<main id="board" class="board"></main>
+
+<section class="panel">
+  <h2>Lịch đăng dự kiến</h2>
+  <div id="calendar" class="calendar"></div>
+</section>
+
+<section class="panel rules">
+  <h2>Luật làm clip đã chốt</h2>
+  <ul>
+    <li>1080×1920, 9:16, full màn hình, không viền đen.</li>
+    <li>Ít nhất 6 hashtag, nhắm 7–10, đúng chủ đề; tin công nghệ không xài #NguoiVietONuocNgoai.</li>
+    <li>Ngôn ngữ đúng vùng khán giả của bạn.</li>
+    <li>Giữ một giọng đọc nhất quán cho kênh.</li>
+    <li>Hỏi giữ/bỏ tên trước mỗi clip; duyệt hình mẫu trước khi dựng.</li>
+    <li>Caption + hashtag soạn sẵn để copy nguyên khối khi đăng.</li>
+  </ul>
+</section>
+
+<dialog id="editor">
+  <form id="editorForm" method="dialog">
+    <h2 id="editorTitle">Thêm Reel</h2>
+    <input type="hidden" name="id">
+    <label>Tiêu đề <input name="title" required maxlength="200"></label>
+    <div class="grid2">
+      <label>Trạng thái
+        <select name="status">
+          <option value="y_tuong">Ý tưởng</option><option value="dang_lam">Đang làm</option>
+          <option value="cho_dang">Chờ đăng</option><option value="da_dang">Đã đăng</option>
+          <option value="tam_dung">Tạm dừng</option>
+        </select></label>
+      <label>Chủ đề <input name="topic" maxlength="120"></label>
+      <label>Ngày dự kiến đăng <input name="scheduledDate" type="date"></label>
+      <label>Ngày đã đăng <input name="date" type="date"></label>
+      <label>Độ dài (giây) <input name="durationSec" type="number" min="1" max="3600"></label>
+      <label>Mẫu <select name="template"><option value="">—</option><option>A</option><option>B</option></select></label>
+      <label>Giọng <select name="voice"><option value="">—</option><option value="nam">Nam</option><option value="nu">Nữ</option></select></label>
+    </div>
+    <label>Caption <textarea name="caption" rows="4"></textarea></label>
+    <label>Hashtag <input name="hashtags" placeholder="#SpaceX #CongNghe …"></label>
+    <div class="grid2">
+      <label>Lượt coi <input name="views" type="number" min="0"></label>
+      <label>Thích <input name="likes" type="number" min="0"></label>
+      <label>Bình luận <input name="comments" type="number" min="0"></label>
+      <label>Chia sẻ <input name="shares" type="number" min="0"></label>
+      <label>Follower mới <input name="newFollowers" type="number" min="0"></label>
+      <label>Link ảnh bìa <input name="coverUrl" type="url" placeholder="https://…"></label>
+    </div>
+    <label>Ghi chú <textarea name="note" rows="3"></textarea></label>
+    <div class="form-actions">
+      <button type="button" id="deleteBtn" class="btn danger">Xóa</button>
+      <span class="spacer"></span>
+      <button type="button" id="cancelBtn" class="btn ghost">Hủy</button>
+      <button type="submit" class="btn primary">Lưu</button>
+    </div>
+  </form>
+</dialog>
+
+<footer>Bản public dữ liệu trống — mỗi người xài dữ liệu riêng lưu trong trình duyệt của mình (localStorage), bấm Backup JSON để sao lưu. Tác giả: Luân Nguyễn.</footer>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
