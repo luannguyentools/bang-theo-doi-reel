@@ -55,6 +55,16 @@ function dateKey(d) {
   if (isNaN(x)) return "";
   return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
 }
+/* Giá trị cho input datetime-local theo giờ địa phương (timestamp UTC phải quy đổi). */
+function toLocalInputValue(s) {
+  if (!s) return "";
+  if (isDateOnly(s)) return s + "T00:00";
+  const d = parseLocalDate(s);
+  if (isNaN(d)) return "";
+  const pad = n => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+    "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
+}
 /* Cộng ngày lịch, giữ nguyên giờ địa phương (không lệch qua mốc DST). */
 function addDaysCalendar(date, days) {
   const d = parseLocalDate(date);
@@ -199,7 +209,9 @@ function isValidBackupItem(it) {
     if (it[k] != null && typeof it[k] !== "string") return false;
   for (const k of ["start_at", "due_at"]) {
     if (it[k] == null || it[k] === "") continue;
-    if (typeof it[k] !== "string" || (!isDateOnly(it[k]) && isNaN(parseLocalDate(it[k])))) return false;
+    if (typeof it[k] !== "string") return false;
+    if (DATE_ONLY_RE.test(it[k]) && !isDateOnly(it[k])) return false; // 2026-02-31 không tồn tại
+    if (!isDateOnly(it[k]) && isNaN(parseLocalDate(it[k]))) return false;
   }
   if (it.id != null && typeof it.id !== "string" && typeof it.id !== "number") return false;
   if (it.tags != null && (!Array.isArray(it.tags) || it.tags.some(t => typeof t !== "string"))) return false;
@@ -272,7 +284,7 @@ function checkProgress(it) {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { TYPES, TASK_STATUS, POST_STATUS, CHECK_ITEMS, uid, stripAccents, normalizeItem,
     addItem, updateItem, deleteItem, searchItems, expandEvents, upcomingEvents, todayBuckets,
-    serializeBackup, parseBackup, toCsv, csvCell, checkProgress, dateKey, isDateOnly,
+    serializeBackup, parseBackup, toCsv, csvCell, checkProgress, dateKey, toLocalInputValue, isDateOnly,
     parseLocalDate, addDaysCalendar, startOfDay, isLatePost, saveToStorage, commitItems, safeUrl };
 }
 
@@ -286,11 +298,16 @@ if (typeof document !== "undefined") {
   let taskFilter = "";
   let calCursor = new Date(); calCursor.setDate(1);
 
+  let loadCorrupt = false;
   function load() {
+    let raw = null;
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      raw = localStorage.getItem(STORAGE_KEY);
       if (raw) return parseBackup(raw);
-    } catch (e) { /* dữ liệu hỏng thì dùng seed */ }
+    } catch (e) {
+      loadCorrupt = true;
+      try { if (raw) localStorage.setItem(STORAGE_KEY + "-corrupt-backup", raw); } catch (e2) {}
+    }
     return (window.SEED_ITEMS || []).map(normalizeItem);
   }
   /* Chỉ cập nhật items + báo thành công khi ghi storage thành công.
@@ -390,7 +407,8 @@ if (typeof document !== "undefined") {
       const type = $("#quickType").value;
       const raw = { type, title };
       if (type === "task") raw.due_at = tk;
-      if (type === "event") raw.start_at = tk + "T09:00";
+      if (type === "event") { const d = new Date(Date.now() + 3600000); raw.start_at = toLocalInputValue(d); }
+      if (type === "post") raw.extra = { scheduledDate: tk };
       if (!commit(addItem(items, raw))) return; // giữ nguyên ô nhập để thử lại
       render();
       const where = { task: "ở danh sách Việc đến hạn phía dưới", note: "xem ở tab Ghi chú",
@@ -431,7 +449,7 @@ if (typeof document !== "undefined") {
     occ.forEach(x => { (byDay[dateKey(x.at)] = byDay[dateKey(x.at)] || []).push({ cls: "", id: x.item.id, label: x.item.title }); });
     items.forEach(it => {
       if (it.type === "post" && it.extra.scheduledDate)
-        (byDay[it.extra.scheduledDate] = byDay[it.extra.scheduledDate] || []).push({ cls: "post", id: it.id, label: "Đăng: " + it.title });
+        (byDay[it.extra.scheduledDate] = byDay[it.extra.scheduledDate] || []).push({ cls: "post", id: it.id, label: (it.status === "da_dang" ? "Đã đăng: " : "Đăng: ") + it.title });
       if (it.type === "task" && it.due_at && it.status !== "xong")
         (byDay[dateKey(it.due_at)] = byDay[dateKey(it.due_at)] || []).push({ cls: "task", id: it.id, label: "Hạn: " + it.title });
     });
@@ -462,7 +480,8 @@ if (typeof document !== "undefined") {
     const all = items.filter(it => it.type === "post");
     let list = postFilter ? all.filter(it => it.status === postFilter) : all;
     list = list.slice().sort((a, b) =>
-      String(b.extra.date || b.extra.scheduledDate || "").localeCompare(String(a.extra.date || a.extra.scheduledDate || "")));
+      String(b.extra.date || b.extra.scheduledDate || "").localeCompare(String(a.extra.date || a.extra.scheduledDate || "")) ||
+      String(b.updated_at || "").localeCompare(String(a.updated_at || "")));
     const f = [["", `Tất cả (${all.length})`],
       ...Object.entries(POST_STATUS).map(([v, l]) => [v, `${l} (${all.filter(i => i.status === v).length})`])];
     view.innerHTML = `
@@ -531,8 +550,7 @@ if (typeof document !== "undefined") {
       form.priority.value = it.priority || "";
       form.dueDate.value = it.due_at ? dateKey(it.due_at) : "";
       form.pinned.checked = !!e.pinned;
-      form.startAt.value = it.start_at
-        ? (isDateOnly(it.start_at) ? it.start_at + "T00:00" : String(it.start_at).slice(0, 16)) : "";
+      form.startAt.value = toLocalInputValue(it.start_at);
       form.location.value = e.location || "";
       form.repeatWeekly.checked = !!e.repeatWeekly;
       form.postStatus.value = POST_STATUS[it.status] ? it.status : "y_tuong";
@@ -632,4 +650,6 @@ if (typeof document !== "undefined") {
   };
 
   render();
+  if (loadCorrupt) alert("Dữ liệu đã lưu trong trình duyệt bị hỏng nên app chưa đọc được. Bản gốc đã được giữ lại trong trình duyệt để cứu hộ, chưa bị ghi đè. Hãy bấm Backup JSON / liên hệ hỗ trợ trước khi thêm dữ liệu mới.");
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }

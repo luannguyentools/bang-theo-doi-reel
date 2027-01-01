@@ -1,5 +1,6 @@
-/* MultiTask Hub service worker: chạy offline, ưu tiên bản mới khi có mạng. */
-const CACHE = "multitask-hub-v1";
+/* MultiTask Hub service worker: chạy offline, ưu tiên bản mới khi có mạng.
+   Chỉ cache file cùng origin và response thành công; mạng yếu thì dùng bản cache. */
+const CACHE = "multitask-hub-v2";
 const ASSETS = ["./", "index.html", "styles.css", "app.js", "data.js", "manifest.webmanifest", "icon.svg"];
 
 self.addEventListener("install", e => {
@@ -12,12 +13,22 @@ self.addEventListener("activate", e => {
 });
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
-  e.respondWith(
-    fetch(e.request).then(res => {
+  const url = new URL(e.request.url);
+  if (url.origin !== self.location.origin) return; // ảnh ngoài domain: không cache
+  const network = fetch(e.request).then(res => {
+    if (res.ok) {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy));
-      return res;
-    }).catch(() => caches.match(e.request, { ignoreSearch: true })
-      .then(hit => hit || caches.match("index.html")))
+    }
+    return res;
+  });
+  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 3000));
+  e.respondWith(
+    Promise.race([network, timeout]).catch(() =>
+      caches.match(e.request, { ignoreSearch: true }).then(hit => {
+        if (hit) return hit;
+        if (e.request.mode === "navigate") return caches.match("index.html");
+        return network; // file .js/.css thiếu cache: chờ mạng thật, không trả HTML thay thế
+      }))
   );
 });
