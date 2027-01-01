@@ -1,3 +1,3 @@
-// BẢN PUBLIC — dữ liệu trống, mỗi người tự thêm Reel của mình.
-window.APP_CONFIG = { storageKey: "reel-tracker-public-v1" };
-window.SEED_REELS = [];
+// MultiTask Hub — bản trống dữ liệu. Người dùng tự thêm mục của mình.
+window.APP_CONFIG = { storageKey: "multitask-hub-v1" };
+window.SEED_ITEMS = [];

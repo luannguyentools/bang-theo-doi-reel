@@ -3,77 +3,114 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Bảng theo dõi Reel</title>
+<title>MultiTask Hub — Quản lý việc, ghi chú, lịch hẹn và bài đăng</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="topbar">
-  <div>
-    <div class="brand">REEL TRACKER <span>// BẢNG THEO DÕI REEL</span></div>
-    <div class="sub">Bảng theo dõi Reel · ý tưởng → đăng bài → thống kê</div>
+  <div class="brandwrap">
+    <div class="brand">MULTITASK <span>HUB</span></div>
+    <div class="sub">Quản lý việc, ghi chú, lịch hẹn và bài đăng</div>
   </div>
   <div class="actions">
-    <input id="search" type="search" placeholder="Tìm clip, chủ đề, hashtag…">
-    <select id="topicFilter"><option value="">Mọi chủ đề</option></select>
+    <input id="search" type="search" placeholder="Tìm mọi thứ… (không cần dấu)">
     <button id="exportCsv" class="btn ghost">Xuất CSV</button>
     <button id="exportJson" class="btn ghost">Backup JSON</button>
     <button id="importJson" class="btn ghost">Nhập JSON</button>
     <input id="importFile" type="file" accept="application/json,.json" hidden>
-    <button id="addBtn" class="btn primary">+ Thêm Reel</button>
+    <button id="addBtn" class="btn primary">+ Thêm</button>
   </div>
 </header>
 
-<section class="stats" id="stats"></section>
-<section class="chartwrap"><h2>Lượt coi theo clip</h2><div id="chart" class="chart"></div></section>
-<main id="board" class="board"></main>
+<nav class="tabs" id="tabs">
+  <button data-tab="today" class="tab active">Hôm nay</button>
+  <button data-tab="task" class="tab">Việc</button>
+  <button data-tab="note" class="tab">Ghi chú</button>
+  <button data-tab="event" class="tab">Lịch</button>
+  <button data-tab="post" class="tab">Bài đăng</button>
+</nav>
 
-<section class="panel">
-  <h2>Lịch đăng dự kiến</h2>
-  <div id="calendar" class="calendar"></div>
-</section>
-
-<section class="panel rules">
-  <h2>Luật làm clip đã chốt</h2>
-  <ul>
-    <li>1080×1920, 9:16, full màn hình, không viền đen.</li>
-    <li>Ít nhất 6 hashtag, nhắm 7–10, đúng chủ đề; tin công nghệ không xài #NguoiVietONuocNgoai.</li>
-    <li>Ngôn ngữ đúng vùng khán giả của bạn.</li>
-    <li>Giữ một giọng đọc nhất quán cho kênh.</li>
-    <li>Hỏi giữ/bỏ tên trước mỗi clip; duyệt hình mẫu trước khi dựng.</li>
-    <li>Caption + hashtag soạn sẵn để copy nguyên khối khi đăng.</li>
-  </ul>
-</section>
+<main id="view"></main>
 
 <dialog id="editor">
   <form id="editorForm" method="dialog">
-    <h2 id="editorTitle">Thêm Reel</h2>
+    <h2 id="editorTitle">Thêm mục</h2>
     <input type="hidden" name="id">
+    <label>Loại
+      <select name="type" id="typeSelect">
+        <option value="task">Việc</option>
+        <option value="note">Ghi chú</option>
+        <option value="event">Lịch hẹn</option>
+        <option value="post">Bài đăng / Reel</option>
+      </select>
+    </label>
     <label>Tiêu đề <input name="title" required maxlength="200"></label>
-    <div class="grid2">
-      <label>Trạng thái
-        <select name="status">
-          <option value="y_tuong">Ý tưởng</option><option value="dang_lam">Đang làm</option>
-          <option value="cho_dang">Chờ đăng</option><option value="da_dang">Đã đăng</option>
-          <option value="tam_dung">Tạm dừng</option>
-        </select></label>
-      <label>Chủ đề <input name="topic" maxlength="120"></label>
-      <label>Ngày dự kiến đăng <input name="scheduledDate" type="date"></label>
-      <label>Ngày đã đăng <input name="date" type="date"></label>
-      <label>Độ dài (giây) <input name="durationSec" type="number" min="1" max="3600"></label>
-      <label>Mẫu <select name="template"><option value="">—</option><option>A</option><option>B</option></select></label>
-      <label>Giọng <select name="voice"><option value="">—</option><option value="nam">Nam</option><option value="nu">Nữ</option></select></label>
+
+    <div class="sect" data-sect="task">
+      <div class="grid2">
+        <label>Trạng thái
+          <select name="taskStatus">
+            <option value="chua_lam">Chưa làm</option>
+            <option value="dang_lam">Đang làm</option>
+            <option value="xong">Xong</option>
+          </select></label>
+        <label>Ưu tiên
+          <select name="priority">
+            <option value="">Thường</option>
+            <option value="cao">Cao</option>
+            <option value="thap">Thấp</option>
+          </select></label>
+        <label>Hạn chót <input name="dueDate" type="date"></label>
+      </div>
     </div>
-    <label>Caption <textarea name="caption" rows="4"></textarea></label>
-    <label>Hashtag <input name="hashtags" placeholder="#SpaceX #CongNghe …"></label>
-    <div class="grid2">
-      <label>Lượt coi <input name="views" type="number" min="0"></label>
-      <label>Thích <input name="likes" type="number" min="0"></label>
-      <label>Bình luận <input name="comments" type="number" min="0"></label>
-      <label>Chia sẻ <input name="shares" type="number" min="0"></label>
-      <label>Follower mới <input name="newFollowers" type="number" min="0"></label>
-      <label>Link ảnh bìa <input name="coverUrl" type="url" placeholder="https://…"></label>
+
+    <div class="sect" data-sect="note">
+      <label class="check"><input type="checkbox" name="pinned"> Ghim ghi chú này</label>
     </div>
-    <label>Ghi chú <textarea name="note" rows="3"></textarea></label>
+
+    <div class="sect" data-sect="event">
+      <div class="grid2">
+        <label>Bắt đầu <input name="startAt" type="datetime-local"></label>
+        <label>Địa điểm <input name="location" maxlength="200"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="repeatWeekly"> Lặp lại hằng tuần</label>
+      <p class="hint">Hẹn lặp hằng tuần: sửa hoặc xóa hẹn này sẽ áp dụng cho cả chuỗi, không sửa riêng một lần được.</p>
+    </div>
+
+    <div class="sect" data-sect="post">
+      <div class="grid2">
+        <label>Trạng thái
+          <select name="postStatus">
+            <option value="y_tuong">Ý tưởng</option>
+            <option value="dang_lam">Đang làm</option>
+            <option value="cho_dang">Chờ đăng</option>
+            <option value="da_dang">Đã đăng</option>
+            <option value="tam_dung">Tạm dừng</option>
+          </select></label>
+        <label>Chủ đề <input name="topic" maxlength="120"></label>
+        <label>Ngày dự kiến đăng <input name="scheduledDate" type="date"></label>
+        <label>Ngày đã đăng <input name="postedDate" type="date"></label>
+        <label>Độ dài (giây) <input name="durationSec" type="number" min="1" max="3600"></label>
+        <label>Link ảnh bìa <input name="coverUrl" type="url" placeholder="https://…"></label>
+      </div>
+      <label>Caption <textarea name="caption" rows="4"></textarea></label>
+      <label>Hashtag <input name="hashtags" placeholder="#CongNghe #SpaceX …"></label>
+      <div class="grid2">
+        <label>Lượt coi <input name="views" type="number" min="0"></label>
+        <label>Thích <input name="likes" type="number" min="0"></label>
+        <label>Bình luận <input name="comments" type="number" min="0"></label>
+        <label>Chia sẻ <input name="shares" type="number" min="0"></label>
+        <label>Follower mới <input name="newFollowers" type="number" min="0"></label>
+      </div>
+      <fieldset class="checks">
+        <legend>Checklist trước khi đăng</legend>
+        <div id="checkList"></div>
+      </fieldset>
+    </div>
+
+    <label>Thẻ (cách nhau bằng dấu phẩy) <input name="tags" placeholder="công việc, nhà, ý tưởng"></label>
+    <label>Nội dung / ghi chú <textarea name="body" rows="4"></textarea></label>
+
     <div class="form-actions">
       <button type="button" id="deleteBtn" class="btn danger">Xóa</button>
       <span class="spacer"></span>
@@ -83,7 +120,9 @@
   </form>
 </dialog>
 
-<footer>Bản public dữ liệu trống — mỗi người xài dữ liệu riêng lưu trong trình duyệt của mình (localStorage), bấm Backup JSON để sao lưu. Tác giả: Luân Nguyễn.</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<footer id="footer">MultiTask Hub · Tác giả: Luân Nguyễn · Dữ liệu lưu trong trình duyệt của bạn, bấm Backup JSON để sao lưu.</footer>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>
