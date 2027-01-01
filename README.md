@@ -13,7 +13,7 @@ chạy ngay trên trình duyệt điện thoại hay máy tính, không cần c�
 - **Lịch**: xem theo tháng, danh sách sắp tới 30 ngày, hẹn lặp hằng tuần,
   hiển thị cả hạn việc và ngày dự kiến đăng bài.
 - **Bài đăng / Reel**: 5 trạng thái (ý tưởng → đã đăng), caption + hashtag
-  copy một chạm, thống kê lượt coi/thích/bình luận/chia sẻ/follower mới,
+  copy một chạm,
   checklist 6 mục trước khi đăng, ảnh bìa.
 - **Chung**: tìm kiếm không dấu toàn app, Backup JSON / Nhập JSON để sao lưu
   và chuyển máy, xuất CSV, giao diện tối responsive cho điện thoại.

@@ -72,9 +72,9 @@ const EXTRA_KEYS = {
   note: ["pinned", "note"],
   event: ["location", "repeatWeekly", "note"],
   post: ["topic", "scheduledDate", "date", "durationSec", "coverUrl", "caption",
-    "hashtags", "views", "likes", "comments", "shares", "newFollowers", "checks", "note"],
+    "hashtags", "checks", "note"],
 };
-const EXTRA_NUMERIC = ["durationSec", "views", "likes", "comments", "shares", "newFollowers"];
+const EXTRA_NUMERIC = ["durationSec"];
 function cleanExtra(type, rawExtra) {
   const src = (rawExtra && typeof rawExtra === "object" && !Array.isArray(rawExtra)) ? rawExtra : {};
   const extra = {};
@@ -230,8 +230,7 @@ function csvCell(v) {
 }
 function toCsv(items) {
   const extraCols = ["location", "repeatWeekly", "pinned", "topic", "scheduledDate", "date",
-    "durationSec", "coverUrl", "caption", "hashtags", "views", "likes", "comments",
-    "shares", "newFollowers", "checks"];
+    "durationSec", "coverUrl", "caption", "hashtags", "checks"];
   const head = ["type", "title", "status", "priority", "start_at", "due_at", "tags", "body",
     ...extraCols, "created_at", "updated_at"];
   const rows = items.map(it => {
@@ -347,9 +346,6 @@ if (typeof document !== "undefined") {
       if (e.topic) meta += `Chủ đề: ${esc(e.topic)}<br>`;
       if (e.scheduledDate) meta += `Dự kiến đăng: ${fmtDate(e.scheduledDate)}<br>`;
       if (e.date) meta += `Đã đăng: ${fmtDate(e.date)}<br>`;
-      const st = [["views", "coi"], ["likes", "thích"], ["comments", "bình luận"], ["shares", "chia sẻ"], ["newFollowers", "follower mới"]]
-        .filter(([k]) => e[k] != null).map(([k, l]) => `${Number(e[k]).toLocaleString("vi-VN")} ${l}`).join(" · ");
-      if (st) meta += st + "<br>";
       const p = checkProgress(it);
       meta += `Checklist: ${p.done}/${p.total}<div class="progress"><i style="width:${p.done / p.total * 100}%"></i></div>`;
     }
@@ -464,21 +460,12 @@ if (typeof document !== "undefined") {
 
   function renderPosts() {
     const all = items.filter(it => it.type === "post");
-    const sum = k => all.reduce((s, it) => s + (Number(it.extra[k]) || 0), 0);
     let list = postFilter ? all.filter(it => it.status === postFilter) : all;
     list = list.slice().sort((a, b) =>
       String(b.extra.date || b.extra.scheduledDate || "").localeCompare(String(a.extra.date || a.extra.scheduledDate || "")));
     const f = [["", `Tất cả (${all.length})`],
       ...Object.entries(POST_STATUS).map(([v, l]) => [v, `${l} (${all.filter(i => i.status === v).length})`])];
     view.innerHTML = `
-      <div class="stats">
-        <div class="stat"><b>${all.length}</b><span>bài</span></div>
-        <div class="stat"><b>${sum("views").toLocaleString("vi-VN")}</b><span>lượt coi</span></div>
-        <div class="stat"><b>${sum("likes").toLocaleString("vi-VN")}</b><span>thích</span></div>
-        <div class="stat"><b>${sum("comments").toLocaleString("vi-VN")}</b><span>bình luận</span></div>
-        <div class="stat"><b>${sum("shares").toLocaleString("vi-VN")}</b><span>chia sẻ</span></div>
-        <div class="stat"><b>${sum("newFollowers").toLocaleString("vi-VN")}</b><span>follower mới</span></div>
-      </div>
       <div class="filters">${f.map(([v, l]) =>
         `<button class="btn small ${postFilter === v ? "on" : ""}" data-pf="${v}">${l}</button>`).join("")}</div>
       ${grid(list, "Chưa có bài đăng nào. Bấm + Thêm, chọn Bài đăng / Reel để bắt đầu.")}`;
@@ -556,8 +543,6 @@ if (typeof document !== "undefined") {
       form.coverUrl.value = e.coverUrl || "";
       form.caption.value = e.caption || "";
       form.hashtags.value = e.hashtags || "";
-      ["views", "likes", "comments", "shares", "newFollowers"].forEach(k =>
-        form[k].value = e[k] == null ? "" : e[k]);
       CHECK_ITEMS.forEach(([k]) => form["check_" + k].checked = !!(e.checks && e.checks[k]));
     }
     syncSections();
@@ -596,8 +581,6 @@ if (typeof document !== "undefined") {
       extra.coverUrl = safeUrl(form.coverUrl.value.trim());
       extra.caption = form.caption.value;
       extra.hashtags = form.hashtags.value.trim();
-      ["views", "likes", "comments", "shares", "newFollowers"].forEach(k =>
-        extra[k] = numOrNull(form[k].value));
       extra.checks = {};
       CHECK_ITEMS.forEach(([k]) => extra.checks[k] = form["check_" + k].checked);
     }
